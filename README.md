@@ -6,6 +6,8 @@ Eczane ilaç buzdolapları, aşı dolapları ve restoran soğuk depoları için 
 
 > Sakarya Üniversitesi · BSM 313 Nesnelerin İnterneti dönem projesi · Aralık 2026
 
+![Node-RED paneli](docs/gorseller/dashboard-normal.png)
+
 ## Öne çıkan özellikler
 
 - 🌡️ **3 noktada sürekli ölçüm:** ESP32 ile soğutucu dolap ve depo/raf, NodeMCU ile ortam ve uyarı paneli
@@ -17,6 +19,8 @@ Eczane ilaç buzdolapları, aşı dolapları ve restoran soğuk depoları için 
 - 💡 **Yerel LED uyarısı:** İnternet kesilse bile her düğüm durumunu LED'lerle gösterir
 
 ## Sistem mimarisi
+
+![Bileşen diyagramı](docs/uml/component.png)
 
 | Katman | Bileşen |
 |---|---|
@@ -51,6 +55,42 @@ Durum sadece değiştiğinde yayınlanır. Telegram mesajı sadece ALARM'a geçi
 | Depo / raf | ESP32 | 5V, GPIO34, GND | GPIO25, GPIO26, GPIO27 |
 | Uyarı paneli | NodeMCU v3 | VIN, A0, GND | D1/D2 dolap, D5/D6 depo, D7 ortam |
 
+| ESP32 düğümü | NodeMCU uyarı paneli |
+|---|---|
+| ![ESP32 devresi](docs/gorseller/devre-esp32-dolap-depo.jpg) | ![NodeMCU devresi](docs/gorseller/devre-nodemcu-panel.jpg) |
+
+### Maket
+
+![Maket](docs/gorseller/maket.jpg)
+
+## Ekran görüntüleri
+
+**Alarm anı:** Depo sıcaklığı eşiğin altına düştüğünde
+
+![Alarm](docs/gorseller/dashboard-alarm.png)
+
+**Telegram bildirimleri ve NFC kontrol kayıtları**
+
+![Telegram](docs/gorseller/telegram-mesajlar.png)
+
+**NFC etiketleri okutulunca telefonda açılan sayfalar**
+
+![NFC](docs/gorseller/nfc-sayfalar.jpg)
+
+**Node-RED akışı**
+
+![Node-RED akışı](docs/gorseller/nodered-akis.png)
+
+## UML diyagramları
+
+| Kullanım durumu | Aktivite |
+|---|---|
+| ![Use case](docs/uml/usecase.png) | ![Aktivite](docs/uml/activity.png) |
+
+**Sıralama diyagramı:** ölçüm, alarm ve uzaktan kontrol
+
+![Sequence](docs/uml/sequence.png)
+
 ## Kurulum
 
 1. **Arduino IDE** üzerine kart paketlerini kurun: `esp32` (Espressif) ve `esp8266` (ESP8266 Community).
@@ -66,6 +106,13 @@ Durum sadece değiştiğinde yayınlanır. Telegram mesajı sadece ALARM'a geçi
 ## LM35 hakkında not
 
 Testlerde elimizdeki LM35 sensörlerinin gerçekçi olmayan değerler okuduğu görüldü (oda sıcaklığında 1–4 °C ya da 300 °C üzeri). Sistemin geri kalanını gösterebilmek için yazılıma açıkça belirtilmiş bir **senaryo dönüşümü** eklendi. Bu dönüşüm ham okumadaki değişimi gerçekçi bir sıcaklık aralığına eşler. Panelde görülen değerler bu nedenle temsili değerlerdir. Ayrıntılar raporun 6.1 bölümünde. Gerçek kullanımda sağlam bir LM35 ya da DS18B20 ile bu dönüşüm kaldırılmalıdır.
+
+## İş modeli ve büyük veri
+
+- Business Model Canvas: hedef kitle eczaneler, aile sağlığı merkezleri, restoran ve oteller (ayrıntılar raporda)
+- Büyük veri altyapısı önerisi: EMQX kümesi → Apache Kafka → Spark Streaming / InfluxDB → veri gölü (S3 + Parquet) → Spark MLlib → Grafana. Ayrıntılar raporun 9. bölümünde.
+
+![BMC](docs/gorseller/bmc.png)
 
 ## Maliyet
 
