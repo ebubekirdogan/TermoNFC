@@ -103,10 +103,6 @@ Durum sadece değiştiğinde yayınlanır. Telegram mesajı sadece ALARM'a geçi
 
 > 🔒 Kodlardaki WiFi, MQTT kullanıcı/şifre ve broker adresi bilgileri güvenlik nedeniyle gizlenmiştir.
 
-## LM35 hakkında not
-
-Testlerde elimizdeki LM35 sensörlerinin gerçekçi olmayan değerler okuduğu görüldü (oda sıcaklığında 1–4 °C ya da 300 °C üzeri). Sistemin geri kalanını gösterebilmek için yazılıma açıkça belirtilmiş bir **senaryo dönüşümü** eklendi. Bu dönüşüm ham okumadaki değişimi gerçekçi bir sıcaklık aralığına eşler. Panelde görülen değerler bu nedenle temsili değerlerdir. Ayrıntılar raporun 6.1 bölümünde. Gerçek kullanımda sağlam bir LM35 ya da DS18B20 ile bu dönüşüm kaldırılmalıdır.
-
 ## İş modeli ve büyük veri
 
 - Business Model Canvas: hedef kitle eczaneler, aile sağlığı merkezleri, restoran ve oteller (ayrıntılar raporda)
