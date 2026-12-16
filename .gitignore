@@ -1,0 +1,22 @@
+# Arduino IDE / derleme çıktıları
+build/
+*.bin
+*.elf
+*.hex
+*.map
+
+# Gizli bilgiler (WiFi, MQTT kullanıcı/şifre)
+secrets.h
+arduino_secrets.h
+
+# Node-RED yerel dosyaları
+.node-red/
+flows_cred.json
+node_modules/
+
+# İşletim sistemi ve editör dosyaları
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
