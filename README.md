@@ -1,125 +1,127 @@
+**🇬🇧 English** | [🇹🇷 Türkçe](README.tr.md)
+
 # ❄️ TermoNFC
 
-### IoT Tabanlı Çok Noktalı Soğuk Zincir İzleme ve Uyarı Sistemi
+### IoT-Based Multi-Point Cold Chain Monitoring and Alert System
 
-Eczane ilaç buzdolapları, aşı dolapları ve restoran soğuk depoları için geliştirilmiş, **internet üzerinden izlenebilen ve kontrol edilebilen** düşük maliyetli bir sıcaklık takip sistemi.
+A low-cost temperature monitoring system for pharmacy medicine fridges, vaccine cabinets and restaurant cold storage that can be **monitored and controlled over the internet**.
 
-> Sakarya Üniversitesi · BSM 313 Nesnelerin İnterneti dönem projesi · Aralık 2026
+> Sakarya University · BSM 313 Internet of Things semester project · December 2026
 
-![Node-RED paneli](docs/gorseller/dashboard-normal.png)
+![Node-RED dashboard](docs/gorseller/dashboard-normal.png)
 
-## Öne çıkan özellikler
+## Key features
 
-- 🌡️ **3 noktada sürekli ölçüm:** ESP32 ile soğutucu dolap ve depo/raf, NodeMCU ile ortam ve uyarı paneli
-- ☁️ **Güvenli bulut haberleşmesi:** EMQX Cloud üzerinde MQTT, TLS (8883) ve kullanıcı/şifre ile kimlik doğrulama
-- 📊 **Canlı web paneli:** Node-RED Dashboard ile göstergeler, son 1 saatlik grafik ve durum bilgisi
-- 🎛️ **Uzaktan kontrol:** Eşik değerleri panelden değiştirilir, kartlar yeni eşiği kod yeniden yüklenmeden anında alır
-- 🚨 **Anlık bildirim:** ALARM durumuna geçişte Telegram grubuna mesaj gider, alarm uzaktan susturulabilir
-- 📱 **NFC ile saha kontrolü:** Etikete telefonu dokundurunca bölümün anlık ve geçmiş verisi açılır, kontrol kaydı Telegram'a düşer
-- 💡 **Yerel LED uyarısı:** İnternet kesilse bile her düğüm durumunu LED'lerle gösterir
+- 🌡️ **Continuous measurement at 3 points:** ESP32 boards for the cooling cabinet and the storage/shelf, a NodeMCU for the ambient reading and the alert panel
+- ☁️ **Secure cloud communication:** MQTT on EMQX Cloud with TLS (8883) and username/password authentication
+- 📊 **Live web dashboard:** Node-RED Dashboard with gauges, a 1-hour history chart and status information
+- 🎛️ **Remote control:** Thresholds are changed from the dashboard, and the boards apply the new threshold instantly without reflashing
+- 🚨 **Instant notifications:** A message is sent to a Telegram group on transition to ALARM, and the alarm can be muted remotely
+- 📱 **NFC field checks:** Tapping a phone on a tag opens the live and historical data of that section, and the check is logged to Telegram
+- 💡 **Local LED alerts:** Each node shows its status on LEDs even if the internet connection is lost
 
-## Sistem mimarisi
+## System architecture
 
-![Bileşen diyagramı](docs/uml/component.png)
+![Component diagram](docs/uml/component.png)
 
-| Katman | Bileşen |
+| Layer | Components |
 |---|---|
-| Algılama | 2 × ESP32 (dolap, depo) + 1 × NodeMCU (panel), LM35 sensörler, LED'ler |
-| Ağ ve bulut | EMQX Cloud Serverless (MQTT broker, TLS) |
-| Uygulama | Node-RED: dashboard, kural motoru, `/kontrol` HTTP uç noktası |
-| Kullanıcı | Web paneli, Telegram Bot API, NFC etiketler |
+| Sensing | 2 × ESP32 (cabinet, storage) + 1 × NodeMCU (panel), LM35 sensors, LEDs |
+| Network & cloud | EMQX Cloud Serverless (MQTT broker, TLS) |
+| Application | Node-RED: dashboard, rule engine, `/kontrol` HTTP endpoint |
+| User | Web dashboard, Telegram Bot API, NFC tags |
 
-### MQTT konuları
+### MQTT topics
 
-| Konu | Yön | İçerik |
+| Topic | Direction | Payload |
 |---|---|---|
-| `sau-sz-ekip7/soguk/<düğüm>/sicaklik` | Kart → Bulut | 5 saniyede bir sıcaklık (°C) |
-| `sau-sz-ekip7/soguk/<düğüm>/durum` | Kart → Bulut | `NORMAL` / `UYARI` / `ALARM`, sadece değişince, retained |
-| `sau-sz-ekip7/soguk/<düğüm>/esik` | Bulut → Kart | `"min,max"`, retained |
+| `sau-sz-ekip7/soguk/<node>/sicaklik` | Board → Cloud | Temperature (°C) every 5 seconds |
+| `sau-sz-ekip7/soguk/<node>/durum` | Board → Cloud | `NORMAL` / `UYARI` (warning) / `ALARM`, only on change, retained |
+| `sau-sz-ekip7/soguk/<node>/esik` | Cloud → Board | `"min,max"`, retained |
 
-`<düğüm>` değerleri: `dolap`, `depo`, `panel`
+`<node>` values: `dolap` (cabinet), `depo` (storage), `panel`
 
-### Durum mantığı
+### Status logic
 
-- Sıcaklık eşik aralığının dışındaysa → **ALARM**
-- Sınırlardan birine 1 °C'den yakınsa → **UYARI**
-- Diğer durumlarda → **NORMAL**
+- Temperature outside the threshold range → **ALARM**
+- Within 1 °C of either limit → **UYARI** (warning)
+- Otherwise → **NORMAL**
 
-Durum sadece değiştiğinde yayınlanır. Telegram mesajı sadece ALARM'a geçiş anında gider, böylece gereksiz bildirim oluşmaz.
+Status is published only when it changes. A Telegram message is sent only at the moment of transition to ALARM, which avoids unnecessary notifications.
 
-## Donanım
+## Hardware
 
-| Düğüm | Kart | LM35 | LED'ler (220 Ω) |
+| Node | Board | LM35 | LEDs (220 Ω) |
 |---|---|---|---|
-| Soğutucu dolap | ESP32 | 5V, GPIO34, GND | GPIO25, GPIO26, GPIO27 |
-| Depo / raf | ESP32 | 5V, GPIO34, GND | GPIO25, GPIO26, GPIO27 |
-| Uyarı paneli | NodeMCU v3 | VIN, A0, GND | D1/D2 dolap, D5/D6 depo, D7 ortam |
+| Cooling cabinet | ESP32 | 5V, GPIO34, GND | GPIO25, GPIO26, GPIO27 |
+| Storage / shelf | ESP32 | 5V, GPIO34, GND | GPIO25, GPIO26, GPIO27 |
+| Alert panel | NodeMCU v3 | VIN, A0, GND | D1/D2 cabinet, D5/D6 storage, D7 ambient |
 
-| ESP32 düğümü | NodeMCU uyarı paneli |
+| ESP32 node | NodeMCU alert panel |
 |---|---|
-| ![ESP32 devresi](docs/gorseller/devre-esp32-dolap-depo.jpg) | ![NodeMCU devresi](docs/gorseller/devre-nodemcu-panel.jpg) |
+| ![ESP32 circuit](docs/gorseller/devre-esp32-dolap-depo.jpg) | ![NodeMCU circuit](docs/gorseller/devre-nodemcu-panel.jpg) |
 
-### Maket
+### Physical model
 
-![Maket](docs/gorseller/maket.jpg)
+![Physical model](docs/gorseller/maket.jpg)
 
-## Ekran görüntüleri
+## Screenshots
 
-**Alarm anı:** Depo sıcaklığı eşiğin altına düştüğünde
+**Alarm state:** when the storage temperature drops below the threshold
 
 ![Alarm](docs/gorseller/dashboard-alarm.png)
 
-**Telegram bildirimleri ve NFC kontrol kayıtları**
+**Telegram notifications and NFC check logs**
 
 ![Telegram](docs/gorseller/telegram-mesajlar.png)
 
-**NFC etiketleri okutulunca telefonda açılan sayfalar**
+**Pages opened on the phone after scanning the NFC tags**
 
 ![NFC](docs/gorseller/nfc-sayfalar.jpg)
 
-**Node-RED akışı**
+**Node-RED flow**
 
-![Node-RED akışı](docs/gorseller/nodered-akis.png)
+![Node-RED flow](docs/gorseller/nodered-akis.png)
 
-## UML diyagramları
+## UML diagrams
 
-| Kullanım durumu | Aktivite |
+| Use case | Activity |
 |---|---|
-| ![Use case](docs/uml/usecase.png) | ![Aktivite](docs/uml/activity.png) |
+| ![Use case](docs/uml/usecase.png) | ![Activity](docs/uml/activity.png) |
 
-**Sıralama diyagramı:** ölçüm, alarm ve uzaktan kontrol
+**Sequence diagram:** measurement, alarm and remote control
 
 ![Sequence](docs/uml/sequence.png)
 
-## Kurulum
+## Setup
 
-1. **Arduino IDE** üzerine kart paketlerini kurun: `esp32` (Espressif) ve `esp8266` (ESP8266 Community).
-2. Kütüphane Yöneticisi'nden **PubSubClient**'ı kurun.
-3. `kod/esp32_dolap_depo/esp32_dolap_depo.ino` dosyasında WiFi ve MQTT bilgilerini doldurun.
-   - Dolap kartı için `#define DUGUM "dolap"`, depo kartı için `#define DUGUM "depo"` yapıp yükleyin.
-4. `kod/nodemcu_panel/nodemcu_panel.ino` dosyasını NodeMCU'ya yükleyin.
-5. Node-RED'e `node-red-dashboard` eklentisini kurun ve akışı yapılandırın: MQTT girişleri, panel, eşik gönderimi, Telegram ve `/kontrol` uç noktası.
-6. NFC etiketlerine `http://<sunucu-ip>:1880/kontrol?nokta=dolap|depo|panel` adreslerini yazın.
+1. Install the board packages in the **Arduino IDE**: `esp32` (Espressif) and `esp8266` (ESP8266 Community).
+2. Install **PubSubClient** from the Library Manager.
+3. Fill in your WiFi and MQTT credentials in `kod/esp32_dolap_depo/esp32_dolap_depo.ino`.
+   - Set `#define DUGUM "dolap"` for the cabinet board and `#define DUGUM "depo"` for the storage board, then upload.
+4. Upload `kod/nodemcu_panel/nodemcu_panel.ino` to the NodeMCU.
+5. Install the `node-red-dashboard` add-on in Node-RED and configure the flow: MQTT inputs, dashboard, threshold publishing, Telegram and the `/kontrol` endpoint.
+6. Write the addresses `http://<server-ip>:1880/kontrol?nokta=dolap|depo|panel` to the NFC tags.
 
-> 🔒 Kodlardaki WiFi, MQTT kullanıcı/şifre ve broker adresi bilgileri güvenlik nedeniyle gizlenmiştir.
+> 🔒 WiFi credentials, MQTT username/password and the broker address have been removed from the code for security reasons.
 
-## İş modeli ve büyük veri
+## Business model and big data
 
-- Business Model Canvas: hedef kitle eczaneler, aile sağlığı merkezleri, restoran ve oteller (ayrıntılar raporda)
-- Büyük veri altyapısı önerisi: EMQX kümesi → Apache Kafka → Spark Streaming / InfluxDB → veri gölü (S3 + Parquet) → Spark MLlib → Grafana. Ayrıntılar raporun 9. bölümünde.
+- Business Model Canvas: target customers are pharmacies, family health centers, restaurants and hotels (details in the report)
+- Proposed big data infrastructure: EMQX cluster → Apache Kafka → Spark Streaming / InfluxDB → data lake (S3 + Parquet) → Spark MLlib → Grafana. Details in Section 9 of the report.
 
 ![BMC](docs/gorseller/bmc.png)
 
-## Maliyet
+## Cost
 
-| Kalem | Adet | Toplam (TL) |
+| Item | Qty | Total (TRY) |
 |---|---|---|
-| ESP32 düğüm seti (kart, LM35, LED, direnç, breadboard, jumper, NFC) | 2 | 1.000 |
-| NodeMCU düğüm seti | 1 | 300 |
-| Maket malzemesi (köpük kutu, buz aküsü) | 1 | 350 |
+| ESP32 node kit (board, LM35, LEDs, resistors, breadboard, jumpers, NFC) | 2 | 1,000 |
+| NodeMCU node kit | 1 | 300 |
+| Model materials (foam box, ice pack) | 1 | 350 |
 | EMQX Cloud, Node-RED, Telegram Bot API | – | 0 |
-| **Toplam** | | **1.650** |
+| **Total** | | **1,650** |
 
-## Dokümanlar
+## Documents
 
-- 📄 [Proje raporu (PDF)](docs/soguk-zincir-proje-raporu.pdf)
+- 📄 [Project report (PDF, in Turkish)](docs/soguk-zincir-proje-raporu.pdf)
